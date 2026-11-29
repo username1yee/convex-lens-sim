@@ -97,6 +97,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .tm input[type=checkbox]{width:auto;margin:0}
 
 #vp{background:#000}#stage{position:absolute;left:0;top:0;width:100%;height:100%;background:#000}
+#set input[type=color]{height:34px;padding:2px;cursor:pointer}#set select{width:100%;padding:7px 9px;border-radius:9px;border:1px solid var(--bd);background:transparent;color:var(--tx);font:500 13px Inter,sans-serif}#set select option{color:#000}
 #ratw{grid-column:1/-1}#ratw select{width:100%;padding:7px 9px;border-radius:9px;border:1px solid var(--bd);background:transparent;color:var(--tx);font:500 13px Inter,sans-serif}#ratw option{color:#000}
 #tools,#hud,#auto,#lockb,#fab,#toast,#pbar{z-index:3}#set{z-index:6}
 #fab{position:absolute;left:14px;bottom:14px;display:none}#app.pm #fab{display:block}#app.play #fab{display:none!important}
@@ -337,6 +338,8 @@ input[type=range]{touch-action:pan-y}
   <label>最低通光量 (%)<input type="number" id="qmin" value="50" min="1" max="100"></label>
   <label style="flex-direction:row;align-items:center;gap:8px;grid-column:1/-1"><input type="checkbox" id="fitobj" style="width:auto">物體須完整落在屏幕內（取消則放大到極限）</label>
   <label style="flex-direction:row;align-items:center;gap:8px;grid-column:1/-1"><input type="checkbox" id="hudon" checked style="width:auto">顯示左上角資訊（EFL／焦點／模糊／通光）</label>
+  <label>F／2F 十字顏色<input type="color" id="fpcol" value="#ffc400"></label>
+  <label>F／2F 標籤位置<select id="fppos"><option value="up">十字上方</option><option value="down">十字下方</option></select></label>
   <button class="btn" id="ssel">選取屏幕（顯示移動箭頭）</button>
   <button class="btn" id="af2">屏幕移到焦點</button>
  </div>
@@ -561,16 +564,16 @@ const fpBox=document.createElement('div');fpBox.id='fpl';stg.appendChild(fpBox);
 function updFP(){
  fpBox.innerHTML='';fpPts=[];
  if(!S.fpts||!S.lenses.length){fpL.visible=false;return}
- const arr=[],n=S.lenses.length;
+ const arr=[],n=S.lenses.length,fcol=S.fpc||'#ffc400',foff=S.fpPos==='down'?18:-16;
  S.lenses.forEach((l,i)=>{
   const sub=n>1?('₁₂₃₄₅₆'[i]||''):'';
   [[-4,'2F'],[-2,'F'],[2,'F'],[4,'2F']].forEach(([m,t])=>{
    const x=l.x+m*l.f;arr.push(x,-7,0,x,7,0,x,0,-7,x,0,7);
-   const el=document.createElement('div');el.className='dl glass';el.textContent=t+sub;el.style.color='#e0a100';fpBox.appendChild(el);
-   fpPts.push({el,p:new THREE.Vector3(x,0,0),off:t==='F'?-16:18});
+   const el=document.createElement('div');el.className='dl glass';el.textContent=t+sub;el.style.color=fcol;fpBox.appendChild(el);
+   fpPts.push({el,p:new THREE.Vector3(x,0,0),off:foff});
   });
  });
- setLines(fpL,arr);fpL.visible=true;
+ setLines(fpL,arr);fpL.material.color.set(fcol);fpL.visible=true;
 }
 function placeFP(){
  const w=stg.clientWidth,h=stg.clientHeight;
@@ -1140,7 +1143,7 @@ $('#auto').onclick=()=>{
 };
 
 // ---------- presentation mode ----------
-const KEYS=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts'];
+const KEYS=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos'];
 const NUMK=['screen','beam','ang','n','disp','exp','rot','fres','ssz'];
 const LOCKED='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const UNLOCKED='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
@@ -1169,7 +1172,7 @@ function setCam(c){V.az=c.az;V.el=c.el;V.d=c.d;V.t.set(c.t[0],c.t[1],c.t[2]);V.p
 function syncUI(){
  [['ior','n',2],['disp','disp',3],['fres','fres',2],['exp','exp',2],['rot','rot',3]].forEach(([id,k,dg])=>{const e=$('#'+id);e.value=S[k];$('#v_'+id).textContent=S[k].toFixed(dg);e.style.setProperty('--p',((e.value-e.min)/(e.max-e.min)*100)+'%')});
  ['beam','N','ang','ssz'].forEach(k=>{const e=$('#'+k);if(document.activeElement!==e)e.value=S[k]});
- $('#rl').classList.toggle('act',!!S.noRays);$('#dm').classList.toggle('act',!!S.dims);$('#fp').classList.toggle('act',!!S.fpts);$('#hl').classList.toggle('act',!!S.hideLens);
+ $('#rl').classList.toggle('act',!!S.noRays);$('#dm').classList.toggle('act',!!S.dims);$('#fp').classList.toggle('act',!!S.fpts);$('#fpcol').value=S.fpc||'#ffc400';$('#fppos').value=S.fpPos||'up';$('#hl').classList.toggle('act',!!S.hideLens);
 }
 function applySt(st){
  const n0=S.lenses.length;
@@ -1883,8 +1886,8 @@ $('#oszr').addEventListener('input',e=>{CUBE.s=parseFloat(e.target.value);update
 $('#oglow').onclick=()=>{S.glow=!S.glow;update()};
 function objToF(m){
  const ls=sorted();if(!ls.length){toast().textContent='請先新增鏡片。';return}
- const l=ls[0],half=S.otype==='cube'?CUBE.s/2:0;
- CUBE.x=l.x-m*l.f-half;sync();update();
+ const l=ls[0];
+ CUBE.x=l.x-m*l.f;sync();update();
 }
 $('#ogf').onclick=()=>objToF(1);$('#og2f').onclick=()=>objToF(2);$('#dtclose').onclick=()=>tbSelect(null);
 // ---------- 專案 儲存 / 導入 (zip) ----------
@@ -2483,12 +2486,14 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape')lnSelect(null);else if(e.key==='Delete'||e.key==='Backspace')$('#lndel').click();
 });
 $('#fp').onclick=()=>{S.fpts=!S.fpts;$('#fp').classList.toggle('act',!!S.fpts);update()};
+$('#fpcol').addEventListener('input',e=>{S.fpc=e.target.value;update()});
+$('#fppos').addEventListener('change',e=>{S.fpPos=e.target.value;update()});
 // ---------- 復原 / 重做（只記錄被改動的參數） ----------
 const Hm={u:[],r:[]};
 const IDS=new WeakMap();let idn=0;const idOf=o=>{let i=IDS.get(o);if(!i){i=++idn;IDS.set(o,i)}return i};
-const UGK=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts'];
+const UGK=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos'];
 const ULF=['x','f','D','E'],UTF=['x','y','w','h','fs','c','text','b','i','ls','lh','al','r','ff'],UGF=['x','y','r','a','g'];
-const UN={x:'位置',f:'焦距 f',D:'口徑',E:'邊緣厚度',screen:'屏幕位置',beam:'光束直徑',N:'每面光線數',ang:'入射角',n:'折射率',disp:'色散',exp:'HDRI 亮度',rot:'HDRI 旋轉',fres:'菲涅爾',otype:'物體類型',ssz:'屏幕尺寸',dims:'顯示間距',hideLens:'隱藏鏡片',noRays:'隱藏光線',glow:'發光',fpts:'顯示 F／2F'};
+const UN={x:'位置',f:'焦距 f',D:'口徑',E:'邊緣厚度',screen:'屏幕位置',beam:'光束直徑',N:'每面光線數',ang:'入射角',n:'折射率',disp:'色散',exp:'HDRI 亮度',rot:'HDRI 旋轉',fres:'菲涅爾',otype:'物體類型',ssz:'屏幕尺寸',dims:'顯示間距',hideLens:'隱藏鏡片',noRays:'隱藏光線',glow:'發光',fpts:'顯示 F／2F',fpc:'F／2F 顏色',fpPos:'F／2F 標籤位置'};
 const UTN={x:'X',y:'Y',w:'寬度',h:'高度',fs:'字級',c:'顏色',text:'內容',b:'粗體',i:'斜體',ls:'字距',lh:'行距',al:'對齊',r:'旋轉',ff:'字體'};
 const UGN={x:'X',y:'Y',r:'大小',a:'強度',g:'顏色漸層'};
 let uBase=null,uPrev=null,uPl=false;const uDown=new Set();
