@@ -291,6 +291,7 @@ input[type=range]{touch-action:pan-y}
 #app.play #lnH,#app.play #lnDraw{display:none!important}
 #dline .cpop{position:static;display:flex;width:100%;max-width:460px;margin-top:10px}
 #fpl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sgl{position:absolute;inset:0;pointer-events:none;z-index:9}.sg{position:absolute;pointer-events:none}
 #stage::after{content:"";position:absolute;inset:0;border:2px solid #fff;pointer-events:none;z-index:20;display:none}
 #app.pm:not(.play) #stage::after{display:block}
 </style>
@@ -305,7 +306,7 @@ input[type=range]{touch-action:pan-y}
  <div id="toast" class="glass"></div>
  <div id="tl"><div id="ur"><button class="rb glass" id="uundo" title="復原 (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="rb glass" id="uredo" title="重做 (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div><div id="hud">
   <div class="chip glass">EFL<b id="h_efl">—</b></div><div class="chip glass">焦點<b id="h_f">—</b></div>
-  <div class="chip glass">模糊<b id="h_blur">—</b></div><div class="chip glass">通光<b id="h_q">—</b></div>
+  <div class="chip glass">模糊<b id="h_blur">—</b></div><div class="chip glass">通光<b id="h_q">—</b></div><div class="chip glass" id="h_imc" style="display:none">成像<b id="h_img">—</b></div>
  </div></div>
  <div id="set" class="glass">
   <button class="btn" id="pmb"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>簡報模式</button>
@@ -338,9 +339,13 @@ input[type=range]{touch-action:pan-y}
   <label>最低通光量 (%)<input type="number" id="qmin" value="50" min="1" max="100"></label>
   <label style="flex-direction:row;align-items:center;gap:8px;grid-column:1/-1"><input type="checkbox" id="fitobj" style="width:auto">物體須完整落在屏幕內（取消則放大到極限）</label>
   <label style="flex-direction:row;align-items:center;gap:8px;grid-column:1/-1"><input type="checkbox" id="hudon" checked style="width:auto">顯示左上角資訊（EFL／焦點／模糊／通光）</label>
+  <label style="flex-direction:row;align-items:center;gap:8px;grid-column:1/-1"><input type="checkbox" id="sgon" checked style="width:auto">智慧參考線與吸附（拖曳時按住 Alt／Ctrl 可暫時關閉）</label>
+  <label>邊距參考線 (% 寬度)<input type="number" id="sgmg" value="5" min="0" step="0.5"></label>
+  <label>自訂垂直線 (% ，逗號分隔)<input type="text" id="sggx" placeholder="例：25,75"></label>
+  <label>自訂水平線 (% ，逗號分隔)<input type="text" id="sggy" placeholder="例：33,66"></label>
   <label>F／2F 十字顏色<input type="color" id="fpcol" value="#ffc400"></label>
   <label>F／2F 標籤位置<select id="fppos"><option value="up">十字上方</option><option value="down">十字下方</option></select></label>
-  <button class="btn" id="ssel">選取屏幕（顯示移動箭頭）</button>
+  <label>F／2F 標示倍率（顯示的 F = 實際幾個 f，可小數；每頁獨立）<input type="number" id="fk" value="1" min="0.05" step="0.05"></label><button class="btn" id="ssel">選取屏幕（顯示移動箭頭）</button>
   <button class="btn" id="af2">屏幕移到焦點</button>
  </div>
  <button class="rb glass" id="lockb" title="鎖定此投影片視角"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg></button>
@@ -352,6 +357,7 @@ input[type=range]{touch-action:pan-y}
   <button class="rb glass" id="rl" title="隱藏／顯示光線"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
   <button class="rb glass" id="dm" title="顯示鏡片間距與物體距離"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 8v8M21 8v8M7 9l-4 3 4 3M17 9l4 3-4 3"/></svg></button>
   
+  <button class="rb glass" id="imb" title="顯示成像位置（倒立／正立、放大／縮小）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V8M5 8l-2.5 3M5 8l2.5 3M19 4v12M19 16l-2.5-3M19 16l2.5-3M10 12h4"/></svg></button>
   <button class="rb glass" id="fp" title="顯示鏡片 F／2F 位置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/><path d="M12 5c-3 3-3 11 0 14 3-3 3-11 0-14z"/></svg></button>
   <button class="rb glass" id="fit" title="重置視角" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   
@@ -391,6 +397,8 @@ input[type=range]{touch-action:pan-y}
 <div id="vbhint" style="display:none;color:var(--mut);font-size:12px">在方塊內：拖曳旋轉　Shift／右鍵／雙指拖曳平移　滾輪／雙指縮放</div>
 <div class="grid">
 <div class="osl" style="grid-column:1/-1"><label><span>Liquid Glass（折射背景與 Glow）</span><button class="btn" id="vbgl" style="padding:3px 12px">開</button></label></div>
+<div class="osl"><label><span>投影方式</span></label><div style="display:flex;gap:8px"><button class="btn" id="vbpp" style="flex:1">透視 Perspective</button><button class="btn" id="vbop" style="flex:1">正交 Orthographic</button></div></div>
+<div class="osl"><label><span>鏡頭放大（不改變鏡頭距離）</span><span><input class="num" id="vbzm" type="number" step="any"> ×</span></label><input type="range" id="vbzmr" min="0.2" max="10" step="0.05"></div>
 <div class="osl"><label><span>折射強度</span><span><input class="num" id="vbgr" type="number" step="any"> %</span></label><input type="range" id="vbgrr" min="0" max="100" step="1"></div>
 <div class="osl"><label><span>模糊</span><span><input class="num" id="vbgb" type="number" step="any"> %</span></label><input type="range" id="vbgbr" min="0" max="100" step="1"></div>
 <div class="osl"><label><span>圓角</span><span><input class="num" id="vbr" type="number" step="any"> %</span></label><input type="range" id="vbrr" min="0" max="25" step="0.1"></div>
@@ -403,7 +411,7 @@ input[type=range]{touch-action:pan-y}
 const $=s=>document.querySelector(s);
 var DESK=matchMedia('(min-width:860px) and (hover:hover) and (pointer:fine)');
 const COL=[0x2563eb,0x16a34a,0x9333ea,0xdb2777,0x0891b2,0xca8a04];
-const S={lenses:[{x:100,f:80,D:40},{x:260,f:60,D:40}],sel:null,panMode:false,screen:380,beam:30,N:2,ang:0,n:1.52,disp:0,exp:1,rot:0,fres:4,hd:'hall',otype:'plate',ssz:36};
+const S={lenses:[{x:100,f:80,D:40},{x:260,f:60,D:40}],sel:null,panMode:false,screen:380,beam:30,N:2,ang:0,n:1.52,disp:0,exp:1,rot:0,fres:4,hd:'hall',otype:'plate',ssz:36,fk:1,imgv:false};
 const CUBE={x:-85,s:110};
 let FX=null;
 const P={on:false,playing:false,applying:false,slides:[],cur:0,back:0,hold:3,trans:1.6};
@@ -564,11 +572,11 @@ const fpBox=document.createElement('div');fpBox.id='fpl';stg.appendChild(fpBox);
 function updFP(){
  fpBox.innerHTML='';fpPts=[];
  if(!S.fpts||!S.lenses.length){fpL.visible=false;return}
- const arr=[],n=S.lenses.length,fcol=S.fpc||'#ffc400',foff=S.fpPos==='down'?18:-16;
+ const arr=[],n=S.lenses.length,fk=(S.fk>0?S.fk:1),fcol=S.fpc||'#ffc400',foff=S.fpPos==='down'?18:-16;
  S.lenses.forEach((l,i)=>{
   const sub=n>1?('₁₂₃₄₅₆'[i]||''):'';
-  [[-4,'2F'],[-2,'F'],[2,'F'],[4,'2F']].forEach(([m,t])=>{
-   const x=l.x+m*l.f;arr.push(x,-7,0,x,7,0,x,0,-7,x,0,7);
+  [[-2,'2F'],[-1,'F'],[1,'F'],[2,'2F']].forEach(([m,t])=>{
+   const x=l.x+m*l.f*fk;arr.push(x,-7,0,x,7,0,x,0,-7,x,0,7);
    const el=document.createElement('div');el.className='dl glass';el.textContent=t+sub;el.style.color=fcol;fpBox.appendChild(el);
    fpPts.push({el,p:new THREE.Vector3(x,0,0),off:foff});
   });
@@ -672,6 +680,28 @@ const chkObj=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(1));
 const imgObj=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(2));
 [plate,chkObj,imgObj].forEach(m=>{m.rotation.y=Math.PI/2;m.userData.id='cube';scene.add(m)});
 let meshes=[];
+const imgG=new THREE.Group();imgG.visible=false;
+const ioutG=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));return g})();
+const imP=[0,1,2].map(m=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(m));o.rotation.y=Math.PI/2;const ln=new THREE.LineLoop(ioutG,new THREE.LineBasicMaterial({color:0x22d3ee,depthTest:false,transparent:true}));ln.renderOrder=998;o.add(ln);imgG.add(o);return o});
+const imCube=cube.clone();imCube.position.set(0,0,0);imgG.add(imCube);scene.add(imgG);
+function imgCalc(){
+ const ls=sorted();if(!ls.length)return null;
+ let xo=CUBE.x,M=1;
+ for(const l of ls){const u=l.x-xo;if(Math.abs(u-l.f)<1e-6)return{inf:1};const v=1/(1/l.f-1/u);M*=-v/u;xo=l.x+v;if(!isFinite(xo)||!isFinite(M))return{inf:1}}
+ return{x:xo,M};
+}
+function imgUpd(){
+ const on=!!S.imgv,c=on?imgCalc():null,t=$('#h_img');
+ $('#h_imc').style.display=on?'':'none';
+ const ok=!!c&&!c.inf&&Math.abs(c.M)<80&&Math.abs(c.x)<1e5;
+ imgG.visible=ok;if(!on)return;
+ if(!ok){t.textContent=c&&c.inf?'無窮遠':c?'過大':'—';return}
+ const a=Math.abs(c.M),s=CUBE.s*a;
+ imgG.position.x=c.x;imgG.rotation.x=c.M<0?Math.PI:0;
+ imP.forEach((m,i)=>{m.visible=['plate','chk','img'][i]===S.otype;const q=i===2?IMGA:1;m.scale.set(q>=1?s:s*q,q>=1?s/q:s,1);const u=m.material.uniforms;u.uTint.value.setHex(0xe0f7ff);u.uGlow.value=S.glow?1:0});
+ imCube.visible=S.otype==='cube';imCube.scale.setScalar(s/110);
+ t.textContent=(c.M<0?'倒立':'正立')+(a>1.005?' 放大 ':a<.995?' 縮小 ':' 等大 ')+a.toFixed(2)+'× ｜ x='+f1(c.x)+' mm'+(c.x<outerX()?'（虛像）':'');
+}
 
 const HDRG=`
 uniform sampler2D uEnv;uniform float uExp,uRot;
@@ -699,6 +729,7 @@ uniform vec4 uGl[8];uniform sampler2D uGR;uniform float uNg,uAsp;uniform vec2 uP
 uniform vec4 uLens[6];uniform vec4 uBoard;uniform vec3 uBg;uniform sampler2D uPlate;uniform sampler2D uImg;
 uniform float uNf,uIdx,uSel,uIor,uDisp,uFres,uBlur,uBright,uCubeS,uAlpha,uGlow;
 uniform mat4 uCubeM,uCubeI;
+uniform float uOrtho,uZp;
 uniform sampler2D uFaces;
 varying vec3 vWorldPos;
 void sph(vec3 o,vec3 d,vec3 c,float R,out float tn,out float tf){
@@ -734,11 +765,13 @@ bool lens(vec4 L,vec3 o,vec3 d,out float tn,out float tf,out vec3 nn,out vec3 nf
 float fres(float cosI,float n){float F0=(n-1.0)/(n+1.0);F0*=F0;return clamp((F0+(1.0-F0)*pow(1.0-cosI,5.0)),0.0,1.0);}
 vec3 spectrum(float t){vec3 d=vec3(t-0.12,t-0.50,t-0.88);return exp(-d*d/vec3(0.08,0.05,0.08));}
 ${PLATEGL}
-vec3 glowBg(vec3 d){
+vec3 glowBg(vec3 o,vec3 d){
  vec3 col=vec3(0.0);
  vec3 vd=(viewMatrix*vec4(d,0.0)).xyz;
  if(vd.z>-1e-3)return col;
- vec2 nd=vec2(uPj.x*vd.x,uPj.y*vd.y)/(-vd.z);
+ vec2 nd;
+ if(uOrtho>0.5){vec3 vo=(viewMatrix*vec4(o,1.0)).xyz;float tz=(uZp-vo.z)/vd.z;nd=uPj*(vo+vd*tz).xy;}
+ else nd=vec2(uPj.x*vd.x,uPj.y*vd.y)/(-vd.z);
  vec2 uv=vec2(nd.x*0.5+0.5,0.5-nd.y*0.5);
  float e0=exp(-3.2);
  for(int i=0;i<8;i++){
@@ -783,10 +816,12 @@ vec3 sceneCol(vec3 o,vec3 d,float envOn){
    }
   }
  }
- vec3 bgc=(envOn>0.5?hdri(d):glowBg(d));return hit?mix(bgc,col,cov):bgc;
+ vec3 bgc=(envOn>0.5?hdri(d):glowBg(o,d));return hit?mix(bgc,col,cov):bgc;
 }
 void main(){
- vec3 dW=normalize(vWorldPos-cameraPosition);
+ vec3 fwdW=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+ vec3 dW=uOrtho>0.5?fwdW:normalize(vWorldPos-cameraPosition);
+ vec3 oW=uOrtho>0.5?vWorldPos-fwdW*3000.0:cameraPosition;
  vec3 acc=vec3(0.0);vec3 ws=vec3(0.0);
  int firstIdx=-1;float glow=0.0;float frRef=0.0;vec3 reflCol=vec3(0.0);
  float rnd=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.2831853;
@@ -795,7 +830,7 @@ void main(){
   float tw=uDisp<1e-4?0.5:(float(s)+0.5)/6.0;
   float n=max(uIor+uDisp*(tw-0.5)*2.0,1.01);
   vec3 w=spectrum(tw);
-  vec3 o=cameraPosition;vec3 d=dW;int inside=-1;float thr=1.0;
+  vec3 o=oW;vec3 d=dW;int inside=-1;float thr=1.0;
   for(int k=0;k<10;k++){
    float bt=1e9;int bi=-1;vec3 bn=vec3(1.0,0.0,0.0);
    for(int i=0;i<6;i++){
@@ -839,7 +874,7 @@ void main(){
 `;
 const rt=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
 const G={glow:{value:0},ior:{value:S.n},disp:{value:S.disp},scene:{value:rt.texture},vp:{value:new THREE.Matrix4()},L:{value:160},lens:{value:Array.from({length:6},()=>new THREE.Vector4())},nf:{value:0},blur:{value:0},bright:{value:1},cubeM:{value:new THREE.Matrix4()},cubeI:{value:new THREE.Matrix4()},cubeS:{value:CUBE.s},faces:{value:ATLAS},board:{value:new THREE.Vector4(CUBE.x,CUBE.s,0,0)},bg:{value:new THREE.Color(0x070a12)},plate:{value:GLYPH},exp:{value:S.exp},rot:{value:S.rot},fres:{value:S.fres},env:{value:null}};
-G.img=IMGU;G.gl={value:Array.from({length:8},()=>new THREE.Vector4())};G.gr={value:(()=>{const t=new THREE.DataTexture(new Uint8Array(256*8*4),256,8,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t})()};G.ng={value:0};G.asp={value:1};G.pj={value:new THREE.Vector2(1,1)};
+G.img=IMGU;G.gl={value:Array.from({length:8},()=>new THREE.Vector4())};G.gr={value:(()=>{const t=new THREE.DataTexture(new Uint8Array(256*8*4),256,8,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t})()};G.ng={value:0};G.orth={value:0};G.zp={value:-500};G.asp={value:1};G.pj={value:new THREE.Vector2(1,1)};
 const HD={};{const c=document.createElement('canvas');c.width=c.height=2;const g=c.getContext('2d');g.fillStyle='#05070c';g.fillRect(0,0,2,2);G.env.value=new THREE.CanvasTexture(c)}
 {const im=new Image();im.onload=()=>{const x=new THREE.Texture(im);x.minFilter=x.magFilter=THREE.LinearFilter;x.generateMipmaps=false;x.wrapS=THREE.RepeatWrapping;x.needsUpdate=true;HD.hall=x;if(S.hd==='hall'){G.env.value=x;update()}};im.crossOrigin = 'anonymous';
 im.src = 'https://raw.githubusercontent.com/username1yee/convex-lens-sim/refs/heads/main/HDRI.png';}
@@ -876,7 +911,7 @@ function glassU(fo,sp){
 function buildMeshes(){
  meshes.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()});meshes=[];
  S.lenses.forEach((l,i)=>{
-  const mat=new THREE.ShaderMaterial({uniforms:{uLens:G.lens,uNf:G.nf,uIdx:{value:i},uSel:{value:0},uAlpha:{value:1},uIor:G.ior,uDisp:G.disp,uFres:G.fres,uBlur:G.blur,uBright:G.bright,uCubeM:G.cubeM,uCubeI:G.cubeI,uCubeS:G.cubeS,uFaces:G.faces,uBoard:G.board,uImg:G.img,uGlow:G.glow,uGl:G.gl,uGR:G.gr,uNg:G.ng,uAsp:G.asp,uPj:G.pj,uBg:G.bg,uPlate:G.plate,uEnv:G.env,uExp:G.exp,uRot:G.rot},vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide});
+  const mat=new THREE.ShaderMaterial({uniforms:{uLens:G.lens,uNf:G.nf,uIdx:{value:i},uSel:{value:0},uAlpha:{value:1},uIor:G.ior,uDisp:G.disp,uFres:G.fres,uBlur:G.blur,uBright:G.bright,uCubeM:G.cubeM,uCubeI:G.cubeI,uCubeS:G.cubeS,uFaces:G.faces,uBoard:G.board,uImg:G.img,uGlow:G.glow,uGl:G.gl,uGR:G.gr,uNg:G.ng,uAsp:G.asp,uPj:G.pj,uOrtho:G.orth,uZp:G.zp,uBg:G.bg,uPlate:G.plate,uEnv:G.env,uExp:G.exp,uRot:G.rot},vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide});
   const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.rotation.y=Math.PI/2;m.userData={id:i,key:l.f+'|'+l.D+'|'+S.n+'|'+l.E};
   applyShape(m,l);scene.add(m);meshes.push(m);
  });
@@ -967,7 +1002,7 @@ setLines(axisL, [xMin, 0, 0, currentAxisMax, 0, 0]);
 
  const cx=curX();
  if(cx!=null){const rad=S.sel==='cube'?CUBE.s*.87:S.sel==='screen'?S.ssz/2:S.lenses[S.sel].D/2;gizmo.visible=true;gizmo.position.set(cx,-(rad+16),0)}else gizmo.visible=false;
- if(S.sel!==V.last){V.last=S.sel;if(S.sel!=null)V.pan.set(0,0,0)}follow();dash();const fo=focus(),sp=spot();info(fo,sp);glassU(fo,sp);updDims();updFP();render();pSave();
+ if(S.sel!==V.last){V.last=S.sel;if(S.sel!=null)V.pan.set(0,0,0)}follow();dash();const fo=focus(),sp=spot();info(fo,sp);glassU(fo,sp);updDims();updFP();imgUpd();render();pSave();
 }
 
 function info(fo,sp){
@@ -1143,8 +1178,8 @@ $('#auto').onclick=()=>{
 };
 
 // ---------- presentation mode ----------
-const KEYS=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos'];
-const NUMK=['screen','beam','ang','n','disp','exp','rot','fres','ssz'];
+const KEYS=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos','fk','imgv'];
+const NUMK=['screen','beam','ang','n','disp','exp','rot','fres','ssz','fk'];
 const LOCKED='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const UNLOCKED='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
 const cam0=()=>({az:V.az,el:V.el,d:V.d,t:[V.t.x,V.t.y,V.t.z]});
@@ -1172,12 +1207,12 @@ function setCam(c){V.az=c.az;V.el=c.el;V.d=c.d;V.t.set(c.t[0],c.t[1],c.t[2]);V.p
 function syncUI(){
  [['ior','n',2],['disp','disp',3],['fres','fres',2],['exp','exp',2],['rot','rot',3]].forEach(([id,k,dg])=>{const e=$('#'+id);e.value=S[k];$('#v_'+id).textContent=S[k].toFixed(dg);e.style.setProperty('--p',((e.value-e.min)/(e.max-e.min)*100)+'%')});
  ['beam','N','ang','ssz'].forEach(k=>{const e=$('#'+k);if(document.activeElement!==e)e.value=S[k]});
- $('#rl').classList.toggle('act',!!S.noRays);$('#dm').classList.toggle('act',!!S.dims);$('#fp').classList.toggle('act',!!S.fpts);$('#fpcol').value=S.fpc||'#ffc400';$('#fppos').value=S.fpPos||'up';$('#hl').classList.toggle('act',!!S.hideLens);
+ $('#rl').classList.toggle('act',!!S.noRays);$('#dm').classList.toggle('act',!!S.dims);$('#fp').classList.toggle('act',!!S.fpts);$('#fpcol').value=S.fpc||'#ffc400';if(document.activeElement!==$('#fk'))$('#fk').value=S.fk;$('#imb').classList.toggle('act',!!S.imgv);$('#fppos').value=S.fpPos||'up';$('#hl').classList.toggle('act',!!S.hideLens);
 }
 function applySt(st){
  const n0=S.lenses.length;
  S.lenses=st.lenses.map(l=>({x:l.x,f:l.f,D:l.D,E:l.E}));
- KEYS.forEach(k=>S[k]=st[k]);CUBE.x=st.cubeX;if(st.cubeS)CUBE.s=st.cubeS;S.sel=null;
+ KEYS.forEach(k=>S[k]=st[k]);if(!(S.fk>0))S.fk=1;S.imgv=!!S.imgv;CUBE.x=st.cubeX;if(st.cubeS)CUBE.s=st.cubeS;S.sel=null;
  if(S.lenses.length!==n0)buildMeshes();
  syncUI();update();
 }
@@ -1238,7 +1273,7 @@ function mixCam(a,b,e){
 }
 function mixSt(a,b,e){
  const o=JSON.parse(JSON.stringify(e<.5?a:b));
- NUMK.forEach(k=>o[k]=a[k]+(b[k]-a[k])*e);
+ NUMK.forEach(k=>{const d=k==='fk'?1:0,p=a[k]!=null?a[k]:d,q=b[k]!=null?b[k]:d;o[k]=p+(q-p)*e});
  o.cubeX=a.cubeX+(b.cubeX-a.cubeX)*e;if(a.cubeS&&b.cubeS)o.cubeS=a.cubeS+(b.cubeS-a.cubeS)*e;
  if(a.lenses.length===b.lenses.length)o.lenses=a.lenses.map((l,i)=>({x:l.x+(b.lenses[i].x-l.x)*e,f:l.f+(b.lenses[i].f-l.f)*e,D:l.D+(b.lenses[i].D-l.D)*e,E:(l.E!=null?l.E:1.6)+((b.lenses[i].E!=null?b.lenses[i].E:1.6)-(l.E!=null?l.E:1.6))*e}));
  return o;
@@ -1360,7 +1395,7 @@ function tbMake(t,edit){
 
  el.addEventListener('pointerdown',e=>tbDown(e,el,t));
  el.addEventListener('pointermove',e=>tbMove(e));
- el.addEventListener('pointerup',e=>tbUp(e,el,t));el.addEventListener('pointercancel',()=>{tbDrag=null});
+ el.addEventListener('pointerup',e=>tbUp(e,el,t));el.addEventListener('pointercancel',()=>{tbDrag=null;sgClear()});
  el.addEventListener('dblclick',()=>tbEdit(el,t));
  tt.addEventListener('input',()=>{t.text=tt.innerText.replace(/\n$/,'');pThumbLater()});
  tt.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text'))});
@@ -1516,15 +1551,15 @@ function tbMove(e){
  if(!d.moved&&Math.abs(dx)+Math.abs(dy)<4)return;d.moved=true;
  const W=VW(),H=VH(),t=d.t,p=d.p,el=d.el;
  if(p==='m'){const vr=vp.getBoundingClientRect(),sr=stg.getBoundingClientRect(),k=Z.s,L=(vr.left-sr.left)/k,Rt=(vr.right-sr.left)/k,Tp=(vr.top-sr.top)/k,Bt=(vr.bottom-sr.top)/k;
-  t.x=clamp(d.x0+dx,L+30-d.w0,Rt-30)/W;t.y=clamp(d.y0+dy,Tp+30-d.h0,Bt-30)/H;tbApply(el,t);return}
+  const q=sgMove(d,d.x0+dx,d.y0+dy,d.w0,d.h0,t.r,t,null,e);t.x=clamp(q.x,L+30-d.w0,Rt-30)/W;t.y=clamp(q.y,Tp+30-d.h0,Bt-30)/H;tbApply(el,t);return}
  if(p==='r'){
-  const v=stg.getBoundingClientRect(),cx=v.left+(d.x0+d.w0/2)*Z.s,cy=v.top+(d.y0+d.h0/2)*Z.s;
+  sgClear();const v=stg.getBoundingClientRect(),cx=v.left+(d.x0+d.w0/2)*Z.s,cy=v.top+(d.y0+d.h0/2)*Z.s;
   let r=d.r0+(Math.atan2(e.clientY-cy,e.clientX-cx)-Math.atan2(d.sy-cy,d.sx-cx))*180/Math.PI;
   r=((r+180)%360+360)%360-180;const q=Math.round(r/45)*45;if(Math.abs(r-q)<4)r=q;
   t.r=Math.round(r*10)/10;tbApply(el,t);return;
  }
  const rr=(t.r||0)*Math.PI/180,co=Math.cos(rr),si=Math.sin(rr),R=(x,y)=>[x*co-y*si,x*si+y*co];
- const lx=dx*co+dy*si,ly=-dx*si+dy*co;
+ let lx=dx*co+dy*si,ly=-dx*si+dy*co;const sn=(t.r||0)===0?sgResize(d,t,p,lx,ly,e):(sgClear(),{lx,ly,ax:null});lx=sn.lx;ly=sn.ly;
  const fx=p.includes('e')?0:p.includes('w')?1:.5,fy=(p==='e'||p==='w')?0:p.includes('s')?0:p.includes('n')?1:.5;
  const w0=d.w0,h0=d.h0,ar=R(fx*w0-w0/2,fy*h0-h0/2),Ax=d.x0+w0/2+ar[0],Ay=d.y0+h0/2+ar[1];
  let w=w0,fs=d.fs0,mh=d.mh0;
@@ -1532,13 +1567,13 @@ function tbMove(e){
  else if(p==='s')mh=Math.max(d.ch,h0+ly);else if(p==='n')mh=Math.max(d.ch,h0-ly);
  else{
   const vx=(p.includes('e')?w0:0)-fx*w0,vy=(p.includes('s')?h0:0)-fy*h0;
-  let s=((vx+lx)*vx+(vy+ly)*vy)/(vx*vx+vy*vy||1);s=Math.max(s,40/w0,8/d.fs0);w=w0*s;fs=d.fs0*s;mh=h0*s;
+  let s=((vx+lx)*vx+(vy+ly)*vy)/(vx*vx+vy*vy||1);if(sn.ax==='x'&&vx)s=(vx+lx)/vx;else if(sn.ax==='y'&&vy)s=(vy+ly)/vy;s=Math.max(s,40/w0,8/d.fs0);w=w0*s;fs=d.fs0*s;mh=h0*s;
  }
  t.w=w/W;t.fs=fs/W;t.h=mh/H;tbApply(el,t);
  const w2=el.offsetWidth,h2=el.offsetHeight,br=R(fx*w2-w2/2,fy*h2-h2/2);
  t.x=(Ax-br[0]-w2/2)/W;t.y=(Ay-br[1]-h2/2)/H;tbApply(el,t);
 }
-function tbUp(e,el,t){const d=tbDrag;tbDrag=null;if(d&&!d.moved&&d.p==='m'&&d.was)tbEdit(el,t)}
+function tbUp(e,el,t){const d=tbDrag;tbDrag=null;sgClear();if(d&&!d.moved&&d.p==='m'&&d.was)tbEdit(el,t)}
 function tbSync(key,A,B,ea,eb){
  if(key!==tbKey){tbKey=key;tbRb=true;tbA.innerHTML='';tbB.innerHTML='';(A||[]).forEach(t=>tbA.appendChild(tbMake(t,false)));(B||[]).forEach(t=>tbB.appendChild(tbMake(t,false)));tbRb=false}
  tbA.style.opacity=ea;tbB.style.opacity=eb;
@@ -1563,6 +1598,75 @@ addEventListener('keydown',e=>{
 });
 
 
+// ---------- Smart Guides / Object Snapping ----------
+const SG={on:true,mg:5,gx:[],gy:[]};
+const sgL=document.createElement('div');sgL.id='sgl';TBL.appendChild(sgL);
+const sgClear=()=>{if(sgL.firstChild)sgL.innerHTML=''};
+$('#sgon').onchange=()=>{SG.on=$('#sgon').checked;sgClear()};
+$('#sgmg').addEventListener('input',e=>{const v=parseFloat(e.target.value);SG.mg=isFinite(v)&&v>=0?v:0});
+const sgPg=v=>v.split(/[,，\s]+/).map(parseFloat).filter(isFinite);
+$('#sggx').addEventListener('input',e=>SG.gx=sgPg(e.target.value));$('#sggy').addEventListener('input',e=>SG.gy=sgPg(e.target.value));
+// k: 0 物件／畫布（洋紅）, 1 邊距／自訂（青）, 2 尺寸相同（琥珀）
+function sgTargets(skipT,skipB){
+ const W=VW(),H=VH(),mg=SG.mg/100*W,X=[],Y=[],Wd=[],Ht=[],sl=curSlide(),ob=[];
+ const ax=(a,v,p,q,k)=>a.push({v,a:p,b:q,k});
+ [0,W/2,W].forEach(v=>ax(X,v,0,H,0));[0,H/2,H].forEach(v=>ax(Y,v,0,W,0));
+ if(mg>0){[mg,W-mg].forEach(v=>ax(X,v,0,H,1));[mg,H-mg].forEach(v=>ax(Y,v,0,W,1))}
+ SG.gx.forEach(q=>ax(X,q/100*W,0,H,1));SG.gy.forEach(q=>ax(Y,q/100*H,0,W,1));
+ [...tbA.children].forEach(el=>{const t=el._t;if(!t||t===skipT)return;
+  const w=el.offsetWidth,h=el.offsetHeight,r=(t.r||0)*Math.PI/180,c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r)),bw=w*c+h*sn,bh=w*sn+h*c,cx=t.x*W+w/2,cy=t.y*H+h/2;
+  ob.push([cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2,w,h])});
+ ((sl&&sl.vb)||[]).forEach(b=>{if(b===skipB)return;const x=b.x*W,y=b.y*H,w=b.w*W,h=b.h*W;ob.push([x,y,x+w,y+h,w,h])});
+ ob.forEach(([l,t,r,b,w,h])=>{[l,(l+r)/2,r].forEach(v=>ax(X,v,t,b,0));[t,(t+b)/2,b].forEach(v=>ax(Y,v,l,r,0));Wd.push(w);Ht.push(h)});
+ return{X,Y,Wd,Ht};
+}
+// 吸附範圍 thr（進入）；已鎖定的目標用 1.7 倍（離開）→ 不抖動
+function sgBest(lines,tg,thr,prev){
+ let best=null;
+ for(const q of lines)for(const g of tg){
+  const d=g.v-q,ad=Math.abs(d),lim=(prev!=null&&Math.abs(g.v-prev)<.01)?thr*1.7:thr;
+  if(ad>lim)continue;const sc=ad+g.k*1.5;
+  if(!best||sc<best.sc)best={d,sc,v:g.v};
+ }
+ return best;
+}
+function sgDraw(tx,ty,xl,yl,L,Rr,Tp,Bt){
+ const m=new Map(),add=(o,v,a,b,k)=>{const key=o+Math.round(v*2)+'_'+k,q=m.get(key);if(q){q.a=Math.min(q.a,a);q.b=Math.max(q.b,b)}else m.set(key,{o,v,a,b,k})};
+ xl.forEach(q=>tx.forEach(g=>{if(Math.abs(g.v-q)<.6)add('v',g.v,Math.min(g.a,Tp),Math.max(g.b,Bt),g.k)}));
+ yl.forEach(q=>ty.forEach(g=>{if(Math.abs(g.v-q)<.6)add('h',g.v,Math.min(g.a,L),Math.max(g.b,Rr),g.k)}));
+ const C=['#ff3ea5','#22d3ee','#ffb020'];
+ sgL.innerHTML=[...m.values()].map(q=>{const c=C[q.k]||C[0];
+  return q.o==='v'?'<i class="sg" style="left:'+q.v+'px;top:'+q.a+'px;height:'+(q.b-q.a)+'px;width:calc(1px*var(--uz,1));margin-left:calc(-.5px*var(--uz,1));background:'+c+'"></i>'
+  :'<i class="sg" style="top:'+q.v+'px;left:'+q.a+'px;width:'+(q.b-q.a)+'px;height:calc(1px*var(--uz,1));margin-top:calc(-.5px*var(--uz,1));background:'+c+'"></i>'}).join('');
+}
+const sgOff=e=>!SG.on||e.altKey||e.ctrlKey||e.metaKey;
+function sgMove(d,nx,ny,w,h,rot,skipT,skipB,e){
+ if(sgOff(e)){sgClear();return{x:nx,y:ny}}
+ if(!d.T)d.T=sgTargets(skipT,skipB);
+ const r=(rot||0)*Math.PI/180,c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r)),hw=(w*c+h*sn)/2,hh=(w*sn+h*c)/2,thr=6/Z.s;
+ let cx=nx+w/2,cy=ny+h/2;
+ const bx=sgBest([cx-hw,cx,cx+hw],d.T.X,thr,d.px),by=sgBest([cy-hh,cy,cy+hh],d.T.Y,thr,d.py);
+ d.px=bx?bx.v:null;d.py=by?by.v:null;
+ if(bx){nx+=bx.d;cx+=bx.d}if(by){ny+=by.d;cy+=by.d}
+ sgDraw(d.T.X,d.T.Y,[cx-hw,cx,cx+hw],[cy-hh,cy,cy+hh],cx-hw,cx+hw,cy-hh,cy+hh);
+ return{x:nx,y:ny};
+}
+// 縮放（僅未旋轉）：移動中的邊吸附到對齊線，或讓寬／高與其他物件相同
+function sgResize(d,t,p,lx,ly,e){
+ const o={lx,ly,ax:null};
+ if(sgOff(e)){sgClear();return o}
+ if(!d.T)d.T=sgTargets(t,null);
+ const T=d.T,thr=6/Z.s,sz=v=>({v,a:1e9,b:-1e9,k:2});
+ let bx=null,by=null,tx=T.X,ty=T.Y,x0=0,y0=0;
+ const hx=p.includes('e')||p.includes('w'),hy=p.includes('s')||p.includes('n');
+ if(hx){const E=p.includes('e');x0=E?d.x0+d.w0:d.x0;tx=T.X.concat(T.Wd.map(w=>sz(E?d.x0+w:d.x0+d.w0-w)));bx=sgBest([x0+lx],tx,thr,d.px)}
+ if(hy){const B=p.includes('s');y0=B?d.y0+d.h0:d.y0;ty=T.Y.concat(T.Ht.map(h=>sz(B?d.y0+h:d.y0+d.h0-h)));by=sgBest([y0+ly],ty,thr,d.py)}
+ if(bx&&by){if(Math.abs(bx.d)<=Math.abs(by.d))by=null;else bx=null}
+ d.px=bx?bx.v:null;d.py=by?by.v:null;
+ if(bx){o.lx=lx+bx.d;o.ax='x'}else if(by){o.ly=ly+by.d;o.ax='y'}
+ sgDraw(tx,ty,bx?[x0+o.lx]:[],by?[y0+o.ly]:[],d.x0,d.x0+d.w0,d.y0,d.y0+d.h0);
+ return o;
+}
 // ---------- Glow (背景光暈) ----------
 const glL=document.createElement('div');glL.id='gll';stg.insertBefore(glL,stg.firstChild);
 const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -2003,8 +2107,8 @@ $('#oimgup').onclick=()=>$('#ifile').click();
 document.querySelectorAll('.opts button').forEach(b=>{if(b.dataset.o==='img')b.onclick=()=>{if(IMG){S.otype='img';update()}else $('#ifile').click()}});
 // ---------- 視角方塊 ----------
 var VB={list:[],rt:null,mat:null,sc:null,oc:null,cam:null,tv:null},vbSel=null,vbEdit=false;
-const UVF=['x','y','w','h','bw','rad','gl','gr','gb','g','az','el','d','tx','ty','tz'];
-const UVN={x:'X',y:'Y',w:'寬度',h:'高度',bw:'邊框粗細',rad:'圓角',gl:'Liquid Glass',gr:'折射強度',gb:'模糊',g:'邊框漸層',az:'視角',el:'視角',d:'視角',tx:'視角',ty:'視角',tz:'視角'};
+const UVF=['x','y','w','h','bw','rad','gl','gr','gb','g','az','el','d','tx','ty','tz','zm','ortho'];
+const UVN={x:'X',y:'Y',w:'寬度',h:'高度',bw:'邊框粗細',rad:'圓角',gl:'Liquid Glass',gr:'折射強度',gb:'模糊',g:'邊框漸層',az:'視角',el:'視角',d:'視角',tx:'視角',ty:'視角',tz:'視角',zm:'鏡頭放大',ortho:'投影方式'};
 function vget(o,f){const c=o.cam;switch(f){case'az':return c.az;case'el':return c.el;case'd':return c.d;case'tx':return c.t[0];case'ty':return c.t[1];case'tz':return c.t[2]}return o[f]}
 function vset(o,f,v){const c=o.cam;switch(f){case'az':c.az=v;break;case'el':c.el=v;break;case'd':c.d=v;break;case'tx':c.t[0]=v;break;case'ty':c.t[1]=v;break;case'tz':c.t[2]=v;break;default:o[f]=v}}
 function camLerp(a,b,e){let da=b.az-a.az;da=Math.atan2(Math.sin(da),Math.cos(da));return{az:a.az+da*e,el:a.el+(b.el-a.el)*e,d:a.d*Math.pow(b.d/a.d,e),t:[0,1,2].map(i=>a.t[i]+(b.t[i]-a.t[i])*e)}}
@@ -2036,15 +2140,16 @@ const vbGv=(o,k,d)=>o[k]==null?d:o[k];
 function vbMix(A,B,e){
  const out=[],n=Math.max(A.length,B.length);
  for(let i=0;i<n;i++){const a=A[i],b=B[i];
-  if(a&&b){const L=k=>a[k]+(b[k]-a[k])*e;out.push({x:L('x'),y:L('y'),w:L('w'),h:L('h'),bw:L('bw'),rad:L('rad'),g:vbGmix(a,b,e),gl:vbGs(a)+(vbGs(b)-vbGs(a))*e,gr:vbGv(a,'gr',60)+(vbGv(b,'gr',60)-vbGv(a,'gr',60))*e,gb:vbGv(a,'gb',20)+(vbGv(b,'gb',20)-vbGv(a,'gb',20))*e,cam:camLerp(a.cam,b.cam,e)})}
+  if(a&&b){const L=k=>a[k]+(b[k]-a[k])*e;out.push({x:L('x'),y:L('y'),w:L('w'),h:L('h'),bw:L('bw'),rad:L('rad'),g:vbGmix(a,b,e),gl:vbGs(a)+(vbGs(b)-vbGs(a))*e,gr:vbGv(a,'gr',60)+(vbGv(b,'gr',60)-vbGv(a,'gr',60))*e,gb:vbGv(a,'gb',20)+(vbGv(b,'gb',20)-vbGv(a,'gb',20))*e,cam:camLerp(a.cam,b.cam,e),zm:vbZ(a)*Math.pow(vbZ(b)/vbZ(a),e),ortho:e<.5?!!a.ortho:!!b.ortho})}
   else if(a)out.push({...a,al:1-e});else out.push({...b,al:e});
  }
  return out;
 }
+const vbZ=b=>b.zm>0?b.zm:1;
 function vbSet(list){VB.list=list}
 function vbInit(){
  if(VB.mat)return;
- VB.cam=new THREE.PerspectiveCamera(40,1,.1,5000);VB.tv=new THREE.Vector3();
+ VB.cam=new THREE.PerspectiveCamera(40,1,.1,5000);VB.oc2=new THREE.OrthographicCamera(-1,1,1,-1,.1,5000);VB.tv=new THREE.Vector3();
  VB.oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);VB.sc=new THREE.Scene();
  VB.mat=new THREE.ShaderMaterial({
   uniforms:{uT:{value:null},uRect:{value:new THREE.Vector4()},uSz:{value:new THREE.Vector2(1,1)},uRad:{value:0},uBw:{value:0},uAl:{value:1},uBA:{value:1},uDpr:{value:1},uBN:{value:2},uBAng:{value:0},uBP:{value:new Array(8).fill(0)},uBCs:{value:Array.from({length:8},()=>new THREE.Vector3())},uBD:{value:null},uBox:{value:new THREE.Vector4()},uStg:{value:new THREE.Vector2(1,1)},uGlass:{value:0},uRef:{value:.6},uBlur:{value:.2},uNgS:{value:0},uAspS:{value:1},uPad:{value:0},uGl:G.gl,uGR:G.gr,uNg:G.ng},
@@ -2187,10 +2292,10 @@ function vbRender(){
  gizmo.visible=false;dimL.visible=false;G.ng.value=0;const fv=fpL.visible;fpL.visible=false;
  L.forEach(b=>{
   const bw=Math.max(8,b.w*W),bh=Math.max(8,b.h*W),pw=Math.min(2048,Math.max(2,Math.round(bw*dpr))),ph=Math.min(2048,Math.max(2,Math.round(bh*dpr)));
-  const c=VB.cam,cm=b.cam;c.aspect=bw/bh;c.updateProjectionMatrix();
+  const cm=b.cam,zm=vbZ(b);let c;if(b.ortho){c=VB.oc2;const hh=cm.d*Math.tan(20*Math.PI/180)/zm,hw=hh*bw/bh;c.left=-hw;c.right=hw;c.top=hh;c.bottom=-hh;c.updateProjectionMatrix()}else{c=VB.cam;c.aspect=bw/bh;c.zoom=zm;c.updateProjectionMatrix()}
   c.position.set(cm.t[0]+cm.d*Math.cos(cm.el)*Math.sin(cm.az),cm.t[1]+cm.d*Math.sin(cm.el),cm.t[2]+cm.d*Math.cos(cm.el)*Math.cos(cm.az));
   c.lookAt(VB.tv.set(cm.t[0],cm.t[1],cm.t[2]));c.updateMatrixWorld(true);
-  G.pj.value.set(c.projectionMatrix.elements[0],c.projectionMatrix.elements[5]);G.asp.value=bh/bw;
+  G.pj.value.set(c.projectionMatrix.elements[0],c.projectionMatrix.elements[5]);G.asp.value=bh/bw;G.orth.value=b.ortho?1:0;G.zp.value=-cm.d;
   const rt=vbRT(pw,ph);
   R.autoClear=true;R.setRenderTarget(rt);R.render(scene,c);R.setRenderTarget(null);
   const u=VB.mat.uniforms,x0=b.x*W,y0=b.y*H;
@@ -2201,7 +2306,7 @@ function vbRender(){
   u.uAl.value=b.al==null?1:b.al;u.uBA.value=bh/bw;u.uDpr.value=dpr;{const gg=vbGof(b);u.uBN.value=gg.s.length;gg.s.forEach((x,i)=>{u.uBP.value[i]=x.p;u.uBCs.value[i].set(...hx(x.c).map(v=>v/255))});u.uBAng.value=gg.a*Math.PI/180}
   R.autoClear=false;R.render(VB.sc,VB.oc);
  });
- R.autoClear=ac;gizmo.visible=gv;dimL.visible=dv;fpL.visible=fv;
+ R.autoClear=ac;G.orth.value=0;gizmo.visible=gv;dimL.visible=dv;fpL.visible=fv;
  meshes.forEach((m,i)=>m.material.uniforms.uSel.value=us[i]);
  G.pj.value.copy(pj0);G.asp.value=asp0;G.ng.value=ng0;
 }
@@ -2219,7 +2324,7 @@ function vbMake(b){
  el.addEventListener('pointerdown',e=>vbDown(e,el,b));
  el.addEventListener('pointermove',e=>vbMove(e));
  el.addEventListener('pointerup',vbUp);el.addEventListener('pointercancel',vbUp);
- el.addEventListener('wheel',e=>{if(vbSel===b&&vbEdit){e.preventDefault();b.cam.d=clamp(b.cam.d*(e.deltaY<0?.9:1.1),1,4000);render()}},{passive:false});
+ el.addEventListener('wheel',e=>{if(vbSel===b&&vbEdit){e.preventDefault();if(b.ortho){b.zm=clamp(vbZ(b)*(e.deltaY<0?1.1:.9),.1,50);vbSync()}else b.cam.d=clamp(b.cam.d*(e.deltaY<0?.9:1.1),1,4000);render()}},{passive:false});
  el.addEventListener('contextmenu',e=>e.preventDefault());
  return el;
 }
@@ -2245,12 +2350,12 @@ function vbSync(){
  const b=vbSel;if(!b)return;
  const set=(n,r,v)=>{const i=$('#'+n);if(document.activeElement!==i)i.value=f1(v);const e=$('#'+r);e.value=v;e.style.setProperty('--p',((e.value-e.min)/(e.max-e.min)*100)+'%')};
  set('vbr','vbrr',b.rad*100);set('vbgr','vbgrr',vbGv(b,'gr',60));set('vbgb','vbgbr',vbGv(b,'gb',20));{const on=vbGs(b)>0;$('#vbgl').classList.toggle('act',on);$('#vbgl').textContent=on?'開':'關'}
- $('#vbedit').classList.toggle('act',vbEdit);$('#vbedit').textContent=vbEdit?'完成視角':'調整視角';
+ $('#vbpp').classList.toggle('act',!b.ortho);$('#vbop').classList.toggle('act',!!b.ortho);set('vbzm','vbzmr',vbZ(b));$('#vbedit').classList.toggle('act',vbEdit);$('#vbedit').textContent=vbEdit?'完成視角':'調整視角';
  $('#vbhint').style.display=vbEdit?'':'none';
 }
 function vbChange(fn){const b=vbSel;if(!b)return;fn(b);const el=[...vbL.children].find(c=>c._b===b);if(el)vbApplyEl(el,b);vbSync();render()}
 function vbPan(b,dx,dy){
- const cm=b.cam,k=2*cm.d*Math.tan(20*Math.PI/180)/Math.max(1,b.h*VW())/Z.s;
+ const cm=b.cam,k=2*cm.d*Math.tan(20*Math.PI/180)/Math.max(1,b.h*VW())/Z.s/vbZ(b);
  const f=[-Math.cos(cm.el)*Math.sin(cm.az),-Math.sin(cm.el),-Math.cos(cm.el)*Math.cos(cm.az)];
  let r=[-f[2],0,f[0]];const rl=Math.hypot(r[0],r[2])||1;r=[r[0]/rl,0,r[2]/rl];
  const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
@@ -2273,14 +2378,14 @@ function vbMove(e){
  if(d.m==='pz'){
   if(vbPts.size<2)return;
   const[a,c]=[...vbPts.values()],nd=Math.hypot(a.x-c.x,a.y-c.y)||1,mx=(a.x+c.x)/2,my=(a.y+c.y)/2;
-  if(vbEdit){b.cam.d=clamp(b.cam.d*d.pd/nd,1,4000);vbPan(b,mx-d.px,my-d.py);render()}
+  if(vbEdit){if(b.ortho){b.zm=clamp(vbZ(b)*nd/d.pd,.1,50);vbSync()}else b.cam.d=clamp(b.cam.d*d.pd/nd,1,4000);vbPan(b,mx-d.px,my-d.py);render()}
   d.pd=nd;d.px=mx;d.py=my;return;
  }
  const mx=e.clientX-d.lx,my=e.clientY-d.ly;d.lx=e.clientX;d.ly=e.clientY;
  if(d.m==='orbit'){b.cam.az-=mx*.008;b.cam.el=clamp(b.cam.el+my*.008,-1.45,1.45);render();return}
  if(d.m==='pan'){vbPan(b,mx,my);render();return}
  const dx=(e.clientX-d.sx)/Z.s,dy=(e.clientY-d.sy)/Z.s;
- if(d.m==='move'){b.x=clamp(d.x0+dx,30-d.w0,W-30)/W;b.y=clamp(d.y0+dy,30-d.h0,H-30)/H}
+ if(d.m==='move'){const q=sgMove(d,d.x0+dx,d.y0+dy,d.w0,d.h0,0,null,b,e);b.x=clamp(q.x,30-d.w0,W-30)/W;b.y=clamp(q.y,30-d.h0,H-30)/H}
  else{
   const q=d.m;let x=d.x0,y=d.y0,w=d.w0,h=d.h0;
   if(q.includes('e'))w=Math.max(40,d.w0+dx);
@@ -2292,13 +2397,13 @@ function vbMove(e){
  vbApplyEl(d.el,b);render();
 }
 function vbUp(e){
- vbPts.delete(e.pointerId);
+ sgClear();vbPts.delete(e.pointerId);
  if(!vbPts.size||(vbDrag&&vbDrag.m==='pz'&&vbPts.size<2))vbDrag=null;
 }
 function vbAdd(){
  const s=curSlide();if(!s||P.playing)return;s.vb=s.vb||[];
  if(s.vb.length>=4){toast().textContent='每頁最多 4 個視角方塊。';return}
- const b={x:.62,y:.06,w:.34,h:.22,bw:0,rad:.02,gl:true,gr:60,gb:20,cam:{az:0,el:1.2,d:V.d,t:[V.t.x,V.t.y,V.t.z]}};
+ const b={x:.62,y:.06,w:.34,h:.22,bw:0,rad:.02,gl:true,gr:60,gb:20,zm:1,ortho:false,cam:{az:0,el:1.2,d:V.d,t:[V.t.x,V.t.y,V.t.z]}};
  s.vb.push(b);vbReload();vbSelect(b);glThumb();
 }
 function vbDel(){
@@ -2314,7 +2419,11 @@ $('#vbgrr').addEventListener('input',e=>vbChange(b=>b.gr=clamp(+e.target.value,0
 $('#vbgr').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v))vbChange(b=>b.gr=clamp(v,0,100))});
 $('#vbgbr').addEventListener('input',e=>vbChange(b=>b.gb=clamp(+e.target.value,0,100)));
 $('#vbgb').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v))vbChange(b=>b.gb=clamp(v,0,100))});
-armSlider($('#vbgrr'),()=>60);armSlider($('#vbgbr'),()=>20);
+armSlider($('#vbgrr'),()=>60);
+$('#vbpp').onclick=()=>vbChange(b=>b.ortho=false);$('#vbop').onclick=()=>vbChange(b=>b.ortho=true);
+$('#vbzmr').addEventListener('input',e=>vbChange(b=>b.zm=clamp(+e.target.value,.1,50)));
+$('#vbzm').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0)vbChange(b=>b.zm=clamp(v,.1,50))});
+armSlider($('#vbzmr'),()=>1);armSlider($('#vbgbr'),()=>20);
 $('#vbrr').addEventListener('input',e=>vbChange(b=>b.rad=clamp(+e.target.value,0,50)/100));
 $('#vbr').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>=0)vbChange(b=>b.rad=clamp(v,0,50)/100)});
 armSlider($('#vbrr'),()=>2);
@@ -2487,13 +2596,13 @@ addEventListener('keydown',e=>{
 });
 $('#fp').onclick=()=>{S.fpts=!S.fpts;$('#fp').classList.toggle('act',!!S.fpts);update()};
 $('#fpcol').addEventListener('input',e=>{S.fpc=e.target.value;update()});
-$('#fppos').addEventListener('change',e=>{S.fpPos=e.target.value;update()});
+$('#fppos').addEventListener('change',e=>{S.fpPos=e.target.value;update()});$('#fk').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){S.fk=v;update()}});$('#imb').onclick=()=>{S.imgv=!S.imgv;update()};
 // ---------- 復原 / 重做（只記錄被改動的參數） ----------
 const Hm={u:[],r:[]};
 const IDS=new WeakMap();let idn=0;const idOf=o=>{let i=IDS.get(o);if(!i){i=++idn;IDS.set(o,i)}return i};
-const UGK=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos'];
+const UGK=['screen','beam','N','ang','n','disp','exp','rot','fres','otype','ssz','dims','hideLens','noRays','glow','fpts','fpc','fpPos','fk','imgv'];
 const ULF=['x','f','D','E'],UTF=['x','y','w','h','fs','c','text','b','i','ls','lh','al','r','ff'],UGF=['x','y','r','a','g'];
-const UN={x:'位置',f:'焦距 f',D:'口徑',E:'邊緣厚度',screen:'屏幕位置',beam:'光束直徑',N:'每面光線數',ang:'入射角',n:'折射率',disp:'色散',exp:'HDRI 亮度',rot:'HDRI 旋轉',fres:'菲涅爾',otype:'物體類型',ssz:'屏幕尺寸',dims:'顯示間距',hideLens:'隱藏鏡片',noRays:'隱藏光線',glow:'發光',fpts:'顯示 F／2F',fpc:'F／2F 顏色',fpPos:'F／2F 標籤位置'};
+const UN={x:'位置',f:'焦距 f',D:'口徑',E:'邊緣厚度',screen:'屏幕位置',beam:'光束直徑',N:'每面光線數',ang:'入射角',n:'折射率',disp:'色散',exp:'HDRI 亮度',rot:'HDRI 旋轉',fres:'菲涅爾',otype:'物體類型',ssz:'屏幕尺寸',dims:'顯示間距',hideLens:'隱藏鏡片',noRays:'隱藏光線',glow:'發光',fpts:'顯示 F／2F',fpc:'F／2F 顏色',fpPos:'F／2F 標籤位置',fk:'F 對應倍率',imgv:'成像位置'};
 const UTN={x:'X',y:'Y',w:'寬度',h:'高度',fs:'字級',c:'顏色',text:'內容',b:'粗體',i:'斜體',ls:'字距',lh:'行距',al:'對齊',r:'旋轉',ff:'字體'};
 const UGN={x:'X',y:'Y',r:'大小',a:'強度',g:'顏色漸層'};
 let uBase=null,uPrev=null,uPl=false;const uDown=new Set();
