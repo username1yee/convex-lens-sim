@@ -2296,8 +2296,10 @@ function vbRender(){
   c.position.set(cm.t[0]+cm.d*Math.cos(cm.el)*Math.sin(cm.az),cm.t[1]+cm.d*Math.sin(cm.el),cm.t[2]+cm.d*Math.cos(cm.el)*Math.cos(cm.az));
   c.lookAt(VB.tv.set(cm.t[0],cm.t[1],cm.t[2]));c.updateMatrixWorld(true);
   G.pj.value.set(c.projectionMatrix.elements[0],c.projectionMatrix.elements[5]);G.asp.value=bh/bw;G.orth.value=b.ortho?1:0;G.zp.value=-cm.d;
+  const igV=imgG.visible;if(P.on)imgG.visible=false;
   const rt=vbRT(pw,ph);
   R.autoClear=true;R.setRenderTarget(rt);R.render(scene,c);R.setRenderTarget(null);
+  imgG.visible=igV;
   const u=VB.mat.uniforms,x0=b.x*W,y0=b.y*H;
   u.uT.value=rt.texture;
   u.uGlass.value=bd?vbGs(b):0;u.uRef.value=vbGv(b,'gr',60)/100;u.uBlur.value=vbGv(b,'gb',20)/100;u.uBD.value=bd?bd.texture:rt.texture;u.uBox.value.set(x0,y0,bw,bh);u.uStg.value.set(W,H);u.uNgS.value=ng0;u.uAspS.value=asp0;
