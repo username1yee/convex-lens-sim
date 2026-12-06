@@ -674,7 +674,7 @@ vec3 chkCol(vec2 uv,float w){
 }
 `;
 const IMGU={value:null};IMGU.value=(()=>{const c=document.createElement('canvas');c.width=c.height=2;const g=c.getContext('2d');g.fillStyle='#888';g.fillRect(0,0,2,2);return new THREE.CanvasTexture(c)})();let IMGA=1;
-function planeMat(mode){return new THREE.ShaderMaterial({uniforms:{uTint:{value:new THREE.Color(1,1,1)},uGlow:{value:0},uPlate:{value:GLYPH},uImg:IMGU},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'precision highp float;varying vec2 vUv;uniform vec3 uTint;uniform float uGlow;uniform sampler2D uPlate;uniform sampler2D uImg;'+PLATEGL+'void main(){float w=clamp(fwidth(vUv.x)+fwidth(vUv.y),0.0006,0.03);'+(mode==2?'vec4 tx=texture2D(uImg,vUv);float cov=tx.a;if(cov<0.004)discard;vec3 c=tx.rgb/cov;':'float cov=1.0-smoothstep(-w,w,rrSD(vUv-0.5));if(cov<0.01)discard;vec3 c='+['plateCol','chkCol'][mode]+'(vUv,w);')+'vec3 cc=c*uTint;if(uGlow>0.5)cc=cc*1.35+vec3(0.12);gl_FragColor=vec4(cc,cov);}',side:THREE.DoubleSide,transparent:true,extensions:{derivatives:true}})}
+function planeMat(mode){return new THREE.ShaderMaterial({uniforms:{uTint:{value:new THREE.Color(1,1,1)},uGlow:{value:0},uOp:{value:1},uPlate:{value:GLYPH},uImg:IMGU},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'precision highp float;varying vec2 vUv;uniform vec3 uTint;uniform float uGlow,uOp;uniform sampler2D uPlate;uniform sampler2D uImg;'+PLATEGL+'void main(){float w=clamp(fwidth(vUv.x)+fwidth(vUv.y),0.0006,0.03);'+(mode==2?'vec4 tx=texture2D(uImg,vUv);float cov=tx.a;if(cov<0.004)discard;vec3 c=tx.rgb/cov;':'float cov=1.0-smoothstep(-w,w,rrSD(vUv-0.5));if(cov<0.01)discard;vec3 c='+['plateCol','chkCol'][mode]+'(vUv,w);')+'vec3 cc=c*uTint;if(uGlow>0.5)cc=cc*1.35+vec3(0.12);gl_FragColor=vec4(cc,cov*uOp);}',side:THREE.DoubleSide,transparent:true,extensions:{derivatives:true}})}
 const plate=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(0));
 const chkObj=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(1));
 const imgObj=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(2));
@@ -682,7 +682,7 @@ const imgObj=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(2));
 let meshes=[];
 const imgG=new THREE.Group();imgG.visible=false;
 const ioutG=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));return g})();
-const imP=[0,1,2].map(m=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(m));o.rotation.y=Math.PI/2;const ln=new THREE.LineLoop(ioutG,new THREE.LineBasicMaterial({color:0x22d3ee,depthTest:false,transparent:true}));ln.renderOrder=998;o.add(ln);imgG.add(o);return o});
+const imP=[0,1,2].map(m=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1),planeMat(m));o.rotation.y=Math.PI/2;imgG.add(o);return o});
 const imCube=cube.clone();imCube.position.set(0,0,0);imgG.add(imCube);scene.add(imgG);
 function imgCalc(){
  const ls=sorted();if(!ls.length)return null;
@@ -698,7 +698,7 @@ function imgUpd(){
  if(!ok){t.textContent=c&&c.inf?'無窮遠':c?'過大':'—';return}
  const a=Math.abs(c.M),s=CUBE.s*a;
  imgG.position.x=c.x;imgG.rotation.x=c.M<0?Math.PI:0;
- imP.forEach((m,i)=>{m.visible=['plate','chk','img'][i]===S.otype;const q=i===2?IMGA:1;m.scale.set(q>=1?s:s*q,q>=1?s/q:s,1);const u=m.material.uniforms;u.uTint.value.setHex(0xe0f7ff);u.uGlow.value=S.glow?1:0});
+ imP.forEach((m,i)=>{m.visible=['plate','chk','img'][i]===S.otype;const q=i===2?IMGA:1;m.scale.set(q>=1?s:s*q,q>=1?s/q:s,1);const u=m.material.uniforms;u.uTint.value.setHex(0xe0f7ff);u.uGlow.value=S.glow?1:0;u.uOp.value=0.45});
  imCube.visible=S.otype==='cube';imCube.scale.setScalar(s/110);
  t.textContent=(c.M<0?'倒立':'正立')+(a>1.005?' 放大 ':a<.995?' 縮小 ':' 等大 ')+a.toFixed(2)+'× ｜ x='+f1(c.x)+' mm'+(c.x<outerX()?'（虛像）':'');
 }
